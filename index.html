@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat Print</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<header class="topbar">
+    <h1>😺 Cat Print</h1>
+    <div class="printer-box">
+        <span class="printer-dot" id="printer-dot"></span>
+        <span id="device-name">not connected</span>
+        <button class="small" id="btn-connect">Connect</button>
+    </div>
+</header>
+
+<p id="browser-warning" class="browser-warning hidden"></p>
+
+<main class="layout">
+
+    <section class="controls">
+
+        <div class="card">
+            <h2>🎨 What shall we make?</h2>
+            <div class="chips" id="mode-chips">
+                <button class="chip active" data-mode="worm">🐛 Worm</button>
+                <button class="chip" data-mode="grid">🔠 Letter boxes</button>
+                <button class="chip" data-mode="text">📝 Text</button>
+                <button class="chip" data-mode="picture">🖼️ Picture</button>
+                <button class="chip" data-mode="md">🗒️ Markdown</button>
+            </div>
+        </div>
+
+        <!-- ============ kids: worm & letter boxes ============ -->
+
+        <div class="card" data-modes="worm grid">
+            <h2>🔤 What goes in it?</h2>
+            <div class="chips" id="preset-chips">
+                <button class="chip active" data-preset="upper">A B C</button>
+                <button class="chip" data-preset="lower">a b c</button>
+                <button class="chip" data-preset="digits">1 2 3</button>
+                <button class="chip" data-preset="count20">1 → 20</button>
+                <button class="chip" data-preset="arabic" title="Arabic">أ ب ت</button>
+                <button class="chip" data-preset="cyrillic" title="Russian">А Б В</button>
+                <button class="chip" data-preset="greek" title="Greek">Α Β Γ</button>
+                <button class="chip" data-preset="custom">✏️ My own</button>
+            </div>
+            <label class="field hidden" id="custom-field">
+                <span>Type it:</span>
+                <input type="text" id="custom-text" value="CAT" maxlength="200" />
+            </label>
+            <p class="hint hidden" id="custom-hint">
+                Spaces make separate bubbles: <code>10 20 30</code>.
+                Ranges spell themselves out: <code>0-50</code>, <code>A-Z</code>, <code>а-я</code>.
+                One word like <code>SARA</code> becomes its letters.
+            </p>
+            <label class="field">
+                <span>Name on top:</span>
+                <input type="text" id="title-text" placeholder="(nothing)" maxlength="24" />
+            </label>
+        </div>
+
+        <div class="card" data-modes="worm grid">
+            <h2>✏️ How do the letters look?</h2>
+            <div class="chips" id="letterstyle-chips">
+                <button class="chip active" data-letterstyle="solid">■ Solid</button>
+                <button class="chip" data-letterstyle="outline">▢ Colour me in</button>
+            </div>
+            <p class="hint">Colour me in = hollow letters, ready for crayons 🖍️</p>
+        </div>
+
+        <div class="card" data-modes="worm grid">
+            <h2>⚪ How many empty ones?</h2>
+            <label class="field slider">
+                <input type="range" id="blank-pct" min="0" max="90" step="5" value="30" />
+                <output id="blank-out">30%</output>
+            </label>
+            <div class="chips" id="blank-chips">
+                <button class="chip active" data-blankstyle="empty">⚪ Empty</button>
+                <button class="chip" data-blankstyle="dotted">◌ Trace me</button>
+            </div>
+        </div>
+
+        <div class="card" data-modes="worm grid">
+            <h2>📏 How big?</h2>
+            <label class="field slider">
+                <span class="tiny">tiny</span>
+                <input type="range" id="size" min="12" max="180" step="1" value="40" />
+                <span class="tiny">HUGE</span>
+            </label>
+            <p class="size-out" id="size-out"></p>
+        </div>
+
+        <div class="card" data-modes="worm grid">
+            <h2>↕️ How close together?</h2>
+            <label class="field slider">
+                <span class="tiny">squished</span>
+                <input type="range" id="spacing" min="-45" max="100" step="1" value="9" />
+                <span class="tiny">spread</span>
+            </label>
+            <p class="size-out" id="spacing-out"></p>
+        </div>
+
+        <div class="card" data-modes="worm">
+            <h2>🐛 Worm style</h2>
+            <p class="hint">Sideways = turn the paper strip to read it 🔄</p>
+            <div class="chip-row">
+                <span class="chip-label">Body</span>
+                <div class="chips" id="path-chips">
+                    <button class="chip active" data-path="wiggle">〰️ Wiggly</button>
+                    <button class="chip" data-path="straight">▮ Straight</button>
+                </div>
+            </div>
+            <div class="chip-row">
+                <span class="chip-label">Letters</span>
+                <div class="chips" id="chardir-chips">
+                    <button class="chip active" data-chardir="up">⬆️ Upright</button>
+                    <button class="chip" data-chardir="side">➡️ Sideways</button>
+                </div>
+            </div>
+            <div class="chip-row">
+                <span class="chip-label">Head</span>
+                <div class="chips" id="headdir-chips">
+                    <button class="chip active" data-headdir="up">⬆️ Upright</button>
+                    <button class="chip" data-headdir="side">➡️ Sideways</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" data-modes="grid">
+            <h2>🔠 Box style</h2>
+            <div class="chips" id="boxstyle-chips">
+                <button class="chip active" data-boxstyle="dashed">┈ Dashed box</button>
+                <button class="chip" data-boxstyle="solid">▢ Solid box</button>
+                <button class="chip" data-boxstyle="none">∅ No box</button>
+            </div>
+        </div>
+
+        <!-- ============ text ============ -->
+
+        <div class="card hidden" data-modes="text">
+            <h2>📝 Your text</h2>
+            <textarea id="text-area" rows="6"></textarea>
+            <div class="chip-row">
+                <span class="chip-label">Font</span>
+                <div class="chips" id="textfont-chips">
+                    <button class="chip active" data-textfont="sans">Aa Sans</button>
+                    <button class="chip" data-textfont="serif">Aa Serif</button>
+                    <button class="chip" data-textfont="mono">Aa Mono</button>
+                    <button class="chip" data-textfont="comic">Aa Comic</button>
+                </div>
+            </div>
+            <div class="chip-row">
+                <span class="chip-label">Align</span>
+                <div class="chips" id="textalign-chips">
+                    <button class="chip active" data-textalign="left">⬅ Left</button>
+                    <button class="chip" data-textalign="center">▣ Center</button>
+                    <button class="chip" data-textalign="right">➡ Right</button>
+                </div>
+            </div>
+            <label class="field slider">
+                <span>Size</span>
+                <input type="range" id="text-size" min="12" max="64" step="1" value="24" />
+                <output id="text-size-out">24</output>
+            </label>
+        </div>
+
+        <!-- ============ picture ============ -->
+
+        <div class="card hidden" data-modes="picture">
+            <h2>🖼️ Your picture</h2>
+            <div class="big-buttons">
+                <button class="big" id="pic-choose">📂 Choose a picture</button>
+            </div>
+            <p class="hint">…or drop an image anywhere on this page.
+                <strong id="pic-name"></strong></p>
+            <div class="chip-row">
+                <span class="chip-label">Style</span>
+                <div class="chips" id="picalgo-chips">
+                    <button class="chip active" data-picalgo="steinberg">📷 Photo</button>
+                    <button class="chip" data-picalgo="halftone">🟣 Dots</button>
+                    <button class="chip" data-picalgo="direct">✒️ Line art</button>
+                </div>
+            </div>
+            <label class="field slider">
+                <span>Brightness</span>
+                <input type="range" id="pic-brightness" min="0" max="256" step="1" value="128" />
+                <output id="pic-brightness-out">128</output>
+            </label>
+            <label class="check">
+                <input type="checkbox" id="pic-rotate" />
+                <span>Turn sideways (for wide pictures)</span>
+            </label>
+        </div>
+
+        <!-- ============ markdown ============ -->
+
+        <div class="card hidden" data-modes="md">
+            <h2>🗒️ Your note</h2>
+            <textarea id="md-area" class="mono" rows="10"></textarea>
+            <p class="hint">
+                <code># heading</code> · <code>**bold**</code> · <code>*italic*</code> ·
+                <code>`code`</code> · <code>- list</code> · <code>- [ ] to-do</code> ·
+                <code>&gt; quote</code> · <code>---</code>
+            </p>
+            <label class="field slider">
+                <span>Size</span>
+                <input type="range" id="md-size" min="12" max="30" step="1" value="18" />
+                <output id="md-size-out">18</output>
+            </label>
+        </div>
+
+        <!-- ============ shared ============ -->
+
+        <div class="big-buttons">
+            <button class="big" id="btn-shuffle" data-modes="worm grid">🎲 New one!</button>
+            <button class="big print" id="btn-print">🖨️ Print!</button>
+            <button class="big stop hidden" id="btn-stop">✋ Stop</button>
+        </div>
+
+        <div class="progress hidden" id="progress">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <p class="status" id="status">Ready.</p>
+
+        <details class="grown-ups">
+            <summary>🔧 Printer settings</summary>
+            <div class="grown-body">
+                <button class="small" id="btn-connect-any">Show all Bluetooth devices</button>
+                <label class="field slider">
+                    <span>Darkness</span>
+                    <input type="range" id="energy" min="0" max="255" step="1" value="96" />
+                    <output id="energy-out">96</output>
+                </label>
+                <label class="field slider">
+                    <span>Quality</span>
+                    <input type="range" id="quality" min="28" max="40" step="4" value="36" />
+                    <output id="quality-out">36</output>
+                </label>
+                <label class="check">
+                    <input type="checkbox" id="dry-run" />
+                    <span>Dry run (feeds paper, prints nothing)</span>
+                </label>
+                <button class="small" id="btn-save">💾 Save as PNG</button>
+            </div>
+        </details>
+
+    </section>
+
+    <section class="paper-side">
+        <div class="paper">
+            <canvas id="preview" width="384" height="384"></canvas>
+        </div>
+        <p class="paper-note" id="paper-note"></p>
+    </section>
+
+</main>
+
+<input type="file" id="pic-file" accept="image/*" class="hidden" />
+
+<script src="mono.js"></script>
+<script src="printer.js"></script>
+<script src="generator.js"></script>
+<script src="modes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,404 @@
+/* Cat-Printer kids interface
+   Copyright © 2021-2023 NaitLee Soft. License GPL-3.0-or-later */
+
+:root {
+    --cream: #fff7e6;
+    --ink: #37324a;
+    --pink: #ff8fab;
+    --pink-dark: #e3607f;
+    --blue: #74c0fc;
+    --blue-dark: #4a9fe0;
+    --green: #8ce99a;
+    --green-dark: #5cb96e;
+    --yellow: #ffd93d;
+    --yellow-dark: #e0b400;
+    --shadow: #2a2540;
+    --round: 22px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: "Comic Sans MS", "Chalkboard SE", "Comic Neue", "Segoe UI Rounded", sans-serif;
+    font-size: 17px;
+    -webkit-text-size-adjust: 100%;
+}
+
+body::before {
+    /* soft confetti dots */
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image:
+        radial-gradient(var(--yellow) 3px, transparent 4px),
+        radial-gradient(var(--blue) 3px, transparent 4px);
+    background-size: 90px 90px, 90px 90px;
+    background-position: 0 0, 45px 45px;
+    opacity: .25;
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: .6rem 1.2rem;
+    background: var(--cream);
+    border-bottom: 3px solid var(--ink);
+    box-shadow: 0 3px 0 rgba(42, 37, 64, .12);
+}
+
+/* pairing lives in the header so it is always in reach */
+.printer-box {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .35rem .55rem .35rem .85rem;
+    background: #fff;
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    font-size: .9rem;
+}
+.printer-box .small { margin: 0; }
+
+.printer-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--pink);
+}
+.printer-dot.on { background: var(--green); }
+
+.topbar h1 {
+    margin: 0;
+    font-size: 2rem;
+    letter-spacing: .5px;
+    text-shadow: 3px 3px 0 #fff, 5px 5px 0 rgba(42, 37, 64, .12);
+}
+
+.plain-link {
+    color: var(--ink);
+    opacity: .55;
+    text-decoration: none;
+    font-size: .85rem;
+}
+.plain-link:hover { opacity: 1; }
+
+.layout {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.6rem;
+    align-items: flex-start;
+    max-width: 1100px;
+    margin: 1.2rem auto 0;
+    padding: 0 1.2rem 3rem;
+}
+
+.controls {
+    flex: 1 1 340px;
+    min-width: 300px;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.paper-side {
+    flex: 0 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .5rem;
+    position: sticky;
+    top: 4.6rem;    /* clear the fixed header */
+}
+
+/* ---- cards ---- */
+
+.card {
+    background: #fff;
+    border: 4px solid var(--ink);
+    border-radius: var(--round);
+    box-shadow: 6px 6px 0 rgba(42, 37, 64, .18);
+    padding: .9rem 1rem 1.1rem;
+}
+
+.card h2 {
+    margin: 0 0 .7rem;
+    font-size: 1.1rem;
+}
+
+/* ---- chips ---- */
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+
+.chip {
+    font: inherit;
+    font-size: .95rem;
+    cursor: pointer;
+    padding: .45rem .85rem;
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 3px 3px 0 rgba(42, 37, 64, .18);
+    transition: transform .08s ease, background .12s ease;
+}
+.chip:hover { transform: translate(-1px, -1px); }
+.chip:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(42, 37, 64, .18); }
+.chip.active { background: var(--yellow); }
+
+.chip-row {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-top: .55rem;
+}
+.chip-row:first-of-type { margin-top: 0; }
+
+.chip-label {
+    flex: 0 0 4.2rem;
+    font-size: .85rem;
+    opacity: .65;
+}
+
+.hint {
+    margin: -.4rem 0 .7rem;
+    font-size: .8rem;
+    opacity: .6;
+}
+
+.tiny {
+    font-size: .75rem;
+    opacity: .55;
+}
+
+.size-out {
+    margin: .5rem 0 0;
+    text-align: center;
+    font-size: .9rem;
+    font-weight: bold;
+}
+
+/* ---- fields ---- */
+
+.field {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-top: .8rem;
+    font-size: .95rem;
+}
+.field span { white-space: nowrap; }
+
+.field input[type="text"],
+.field select {
+    font: inherit;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: .45rem .6rem;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: #fffdf6;
+    color: var(--ink);
+}
+
+.field.slider { gap: .8rem; }
+
+input[type="range"] {
+    flex: 1 1 auto;
+    min-width: 0;
+    accent-color: var(--pink);
+    height: 26px;
+}
+
+output {
+    min-width: 3.2rem;
+    text-align: right;
+    font-weight: bold;
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .7rem;
+    font-size: .95rem;
+}
+.check input { width: 20px; height: 20px; accent-color: var(--pink); }
+
+.hidden { display: none !important; }
+
+/* ---- big buttons ---- */
+
+.big-buttons {
+    display: flex;
+    gap: .9rem;
+    flex-wrap: wrap;
+}
+
+.big {
+    font: inherit;
+    flex: 1 1 150px;
+    cursor: pointer;
+    font-size: 1.35rem;
+    padding: .9rem 1rem;
+    border: 4px solid var(--ink);
+    border-radius: var(--round);
+    background: var(--blue);
+    color: var(--ink);
+    box-shadow: 6px 6px 0 rgba(42, 37, 64, .25);
+    transition: transform .08s ease;
+}
+.big:hover { transform: translate(-2px, -2px); }
+.big:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 rgba(42, 37, 64, .25); }
+.big.print { background: var(--green); }
+.big[disabled] { opacity: .5; cursor: progress; transform: none; }
+
+.small {
+    font: inherit;
+    cursor: pointer;
+    margin-top: .7rem;
+    padding: .4rem .8rem;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: var(--pink);
+    color: var(--ink);
+    box-shadow: 3px 3px 0 rgba(42, 37, 64, .18);
+}
+.small:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(42, 37, 64, .18); }
+
+/* ---- status ---- */
+
+.status {
+    margin: 0;
+    padding: .6rem 1rem;
+    border-radius: var(--round);
+    background: #fff;
+    border: 3px dashed var(--ink);
+    font-size: .95rem;
+    text-align: center;
+}
+.status.busy { background: var(--yellow); }
+.status.bad { background: var(--pink); }
+.status.good { background: var(--green); }
+
+/* ---- grown-ups ---- */
+
+.grown-ups {
+    background: #fff;
+    border: 3px solid rgba(42, 37, 64, .35);
+    border-radius: var(--round);
+    padding: .5rem .9rem;
+    font-size: .9rem;
+}
+.grown-ups summary { cursor: pointer; opacity: .7; }
+.grown-body { padding-bottom: .5rem; }
+
+/* ---- paper ---- */
+
+.paper {
+    background: #fff;
+    padding: 10px;
+    border-radius: 8px;
+    box-shadow: 0 6px 24px rgba(42, 37, 64, .28);
+    max-width: 100%;
+    overflow: auto;
+    max-height: 78vh;
+}
+
+#preview {
+    display: block;
+    width: 384px;
+    max-width: 100%;
+    height: auto;
+}
+
+.paper-note {
+    margin: 0;
+    font-size: .8rem;
+    opacity: .6;
+}
+
+@media (max-width: 760px) {
+    .paper-side { position: static; width: 100%; }
+    .controls { max-width: none; }
+}
+
+/* ---- Bluetooth-only additions ---- */
+
+.browser-warning {
+    margin: 0 1.2rem 1rem;
+    padding: .8rem 1rem;
+    border: 3px solid var(--ink);
+    border-radius: var(--round);
+    background: var(--yellow);
+    font-size: .9rem;
+    line-height: 1.4;
+}
+
+.big.stop { background: var(--pink); }
+
+.progress {
+    height: 18px;
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0;
+    background: var(--green);
+    transition: width .2s linear;
+}
+
+.grown-body .small { margin-right: .4rem; }
+
+/* ---- text areas & inline code (text / markdown modes) ---- */
+
+textarea {
+    font: inherit;
+    width: 100%;
+    resize: vertical;
+    padding: .55rem .7rem;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    background: #fffdf6;
+    color: var(--ink);
+    line-height: 1.4;
+    margin-bottom: .4rem;
+}
+textarea.mono {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: .9rem;
+}
+
+.hint code {
+    background: #fff;
+    border: 1.5px solid rgba(42, 37, 64, .4);
+    border-radius: 6px;
+    padding: 0 .3rem;
+    font-size: .85em;
+}
+
+#pic-name { word-break: break-all; }
+
+/* drop-a-picture feedback */
+body.dropping .paper { outline: 5px dashed var(--blue-dark); outline-offset: 6px; }
