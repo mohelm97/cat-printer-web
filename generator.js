@@ -48,6 +48,8 @@ const state = {
      * 0 means they just touch; negative makes them overlap.
      */
     spacing: 0.09,
+    /** worm only: which creature the body belongs to: 'worm', 'snake' or 'dragon' */
+    creature: 'worm',
     /** worm only: 'wiggle' snakes side to side, 'straight' runs down the middle */
     path: 'wiggle',
     /** worm only: 'up' reads with the strip held tall, 'side' with the strip turned */
@@ -74,11 +76,16 @@ function isRtl() {
  * a grid box is as wide as the paper, while a worm has to leave room for the head
  * and for the antennae sticking out whichever way the head faces.
  */
+/** The King's profile head (snout + whisker one way, mane the other) in body radii */
+const KING_REACH = 2.05;
+
 function maxRadius() {
     const margin = 8;
     const half = PAPER_WIDTH / 2 - margin;
     if (state.mode === 'grid') return Math.floor(PAPER_WIDTH / 2 - 12);
-    const widest = state.headDir === 'side' ? ANTENNA_REACH : HEAD_R;
+    const widest = state.creature === 'king'
+        ? KING_REACH
+        : state.headDir === 'side' ? ANTENNA_REACH : HEAD_R;
     return Math.max(12, Math.floor(Math.min(half, half / widest)));
 }
 
@@ -219,12 +226,21 @@ function layoutWorm(chars, r) {
     // faces; the other axis only has to clear the head bubble itself
     const sideHead = state.headDir === 'side';
     const reach = 1.09 * ANTENNA_REACH * r;   // a little slack past the antenna balls
-    const headUp = sideHead ? headR * 1.3 : reach;
-    const headSide = sideHead ? reach : headR * 1.3;
-    // how far the worm may swing sideways without running off the roll
+    let headUp = sideHead ? headR * 1.3 : reach;
+    let headSide = sideHead ? reach : headR * 1.3;
+    if (state.creature === 'king') {
+        // the profile head is wider than tall; rotating it swaps the two
+        headUp = (sideHead ? KING_REACH : 1.7) * r;
+        headSide = (sideHead ? 1.7 : KING_REACH) * r;
+    }
+    // how far the worm may swing sideways without running off the roll;
+    // dragon fins / the King's segment spikes stick out past the body
+    const bodyHalf =
+        state.creature === 'dragon' ? r * 1.2 :
+        state.creature === 'king' ? r * 1.32 : r;
     const amp = state.path === 'straight'
         ? 0
-        : Math.max(0, Math.min(r * 1.5, center - headSide - margin, center - r - margin));
+        : Math.max(0, Math.min(r * 1.5, center - headSide - margin, center - bodyHalf - margin));
     const topY = titleBand() + headUp;
 
     const rand = mulberry32(state.seed);
@@ -253,7 +269,10 @@ function layoutWorm(chars, r) {
 
     let maxY = 0;
     for (const n of nodes) maxY = Math.max(maxY, n.y + n.r);
-    return { nodes: nodes, height: Math.ceil(maxY + 18) };
+    // both dragons' spade tail tips reach past the last tail bubble
+    const pad = state.creature === 'dragon' || state.creature === 'king'
+        ? Math.max(18, r * 1.3) : 18;
+    return { nodes: nodes, height: Math.ceil(maxY + pad) };
 }
 
 function drawWorm(ctx, layout, chars) {
@@ -283,9 +302,39 @@ function drawWorm(ctx, layout, chars) {
     ctx.lineWidth = tube;
     ctx.stroke(spine);
 
-    // bubbles
+    const creature = state.creature || 'worm';
+
+    // dragon back fins go behind the bubbles, so only their tips show
+    if (creature === 'dragon') {
+        ctx.fillStyle = '#000';
+        let cellIdx = 0;
+        for (const n of nodes) {
+            if (n.kind !== 'cell') continue;
+            const side = cellIdx++ % 2 === 0 ? 1 : -1;
+            const bx = n.x + side * n.r * 0.7;
+            ctx.beginPath();
+            ctx.moveTo(bx, n.y - n.r * 0.5);
+            ctx.lineTo(n.x + side * n.r * 1.15, n.y - n.r * 0.35);
+            ctx.lineTo(bx, n.y + n.r * 0.1);
+            ctx.closePath();
+            ctx.fill();
+        }
+    }
+
+    // bubbles — snake and the dragons get a proper tapering tail instead of
+    // tail bubbles, and the King's body is armour segments, not circles
     ctx.lineWidth = lw;
-    for (const n of nodes) {
+    for (let i = 0; i < nodes.length; ++i) {
+        const n = nodes[i];
+        if (n.kind === 'tail' && creature !== 'worm') continue;
+        if (creature === 'king') {
+            if (n.kind === 'head') continue;    // drawn as a real head below
+            const prev = nodes[i - 1] || n;
+            const next = nodes[i + 1] || prev;
+            const angle = Math.atan2(next.y - prev.y, next.x - prev.x) - Math.PI / 2;
+            drawKingSegment(ctx, n, angle, lw);
+            continue;
+        }
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
         ctx.fillStyle = '#fff';
@@ -294,9 +343,18 @@ function drawWorm(ctx, layout, chars) {
         ctx.stroke();
     }
 
+    if (creature !== 'worm') {
+        const cells = nodes.filter((n) => n.kind !== 'tail');
+        const points = [cells[cells.length - 1]].concat(nodes.filter((n) => n.kind === 'tail'));
+        drawTaperTail(ctx, points, r * 0.62, lw, creature === 'dragon' || creature === 'king');
+    }
+
     // face on the head
     const head = nodes[0];
-    drawFace(ctx, head, lw);
+    if (creature === 'snake') drawSnakeHead(ctx, head, lw);
+    else if (creature === 'dragon') drawDragonHead(ctx, head, lw);
+    else if (creature === 'king') drawKingHead(ctx, head, lw);
+    else drawFace(ctx, head, lw);
 
     // letters
     let cellIndex = 0;
@@ -479,6 +537,289 @@ function drawFace(ctx, head, lw) {
     ctx.arc(cx, cy + r * 0.1, r * 0.42, 0.18 * Math.PI, 0.82 * Math.PI);
     ctx.strokeStyle = '#000';
     ctx.lineWidth = lw;
+    ctx.stroke();
+    ctx.restore();
+}
+
+/**
+ * A smooth tail that narrows to a point, following the tail bubble positions.
+ * `spade` adds the dragon's arrowhead on the tip.
+ */
+function drawTaperTail(ctx, points, w0, lw, spade) {
+    const left = [], right = [];
+    let dx = 0, dy = 1;
+    for (let i = 0; i < points.length; ++i) {
+        const a = points[Math.max(0, i - 1)];
+        const b = points[Math.min(points.length - 1, i + 1)];
+        const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        dx = (b.x - a.x) / len;
+        dy = (b.y - a.y) / len;
+        const w = w0 * (1 - i / (points.length - 1));
+        left.push({ x: points[i].x - dy * w, y: points[i].y + dx * w });
+        right.push({ x: points[i].x + dy * w, y: points[i].y - dx * w });
+    }
+    ctx.beginPath();
+    ctx.moveTo(left[0].x, left[0].y);
+    for (let i = 1; i < left.length; ++i) ctx.lineTo(left[i].x, left[i].y);
+    for (let i = right.length - 1; i >= 0; --i) ctx.lineTo(right[i].x, right[i].y);
+    ctx.closePath();
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    if (spade) {
+        const tip = points[points.length - 1];
+        const s = w0 * 1.5;
+        ctx.beginPath();
+        ctx.moveTo(tip.x + dx * s, tip.y + dy * s);                    // point
+        ctx.lineTo(tip.x - dx * s * 0.2 - dy * s * 0.7, tip.y - dy * s * 0.2 + dx * s * 0.7);
+        ctx.lineTo(tip.x - dx * s * 0.2 + dy * s * 0.7, tip.y - dy * s * 0.2 - dx * s * 0.7);
+        ctx.closePath();
+        ctx.fillStyle = '#000';
+        ctx.fill();
+    }
+}
+
+/** Snake: forked tongue, slit eyes, nostrils. Same local coordinates as drawFace. */
+function drawSnakeHead(ctx, head, lw) {
+    const r = head.r;
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    if (state.headDir === 'side') ctx.rotate(Math.PI / 2);
+
+    // forked tongue flicking out of the top
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = Math.max(1.5, lw * 0.8);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.9);
+    ctx.lineTo(0, -r * 1.45);
+    ctx.moveTo(0, -r * 1.45);
+    ctx.lineTo(-r * 0.16, -r * 1.72);
+    ctx.moveTo(0, -r * 1.45);
+    ctx.lineTo(r * 0.16, -r * 1.72);
+    ctx.stroke();
+
+    // slit eyes
+    for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(s * r * 0.33, -r * 0.15, r * 0.13, r * 0.2, 0, 0, Math.PI * 2);
+        ctx.lineWidth = Math.max(1.5, lw * 0.7);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(s * r * 0.33, -r * 0.15, Math.max(1, r * 0.035), r * 0.15, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#000';
+        ctx.fill();
+    }
+
+    // nostrils
+    for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(s * r * 0.13, r * 0.32, Math.max(1.5, r * 0.05), 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // a thin, content smile
+    ctx.beginPath();
+    ctx.arc(0, r * 0.22, r * 0.36, 0.25 * Math.PI, 0.75 * Math.PI);
+    ctx.lineWidth = Math.max(1.5, lw * 0.7);
+    ctx.stroke();
+    ctx.restore();
+}
+
+/** Dragon: horns, angry brows, side spikes, toothy zigzag grin. */
+function drawDragonHead(ctx, head, lw) {
+    const r = head.r;
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    if (state.headDir === 'side') ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = '#000';
+    ctx.strokeStyle = '#000';
+
+    // horns
+    for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * r * 0.28, -r * 0.82);
+        ctx.quadraticCurveTo(s * r * 0.9, -r * 1.05, s * r * 0.62, -r * 1.62);
+        ctx.quadraticCurveTo(s * r * 0.45, -r * 1.15, s * r * 0.12, -r * 0.95);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // side spikes (little ears)
+    for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * r * 0.82, -r * 0.12);
+        ctx.lineTo(s * r * 1.18, r * 0.02);
+        ctx.lineTo(s * r * 0.82, r * 0.18);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // angry brows + eyes
+    ctx.lineWidth = Math.max(2, lw * 0.9);
+    ctx.lineCap = 'round';
+    for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * r * 0.5, -r * 0.48);
+        ctx.lineTo(s * r * 0.14, -r * 0.34);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(s * r * 0.3, -r * 0.12, Math.max(2.5, r * 0.12), 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // nostrils
+    for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(s * r * 0.14, r * 0.3, Math.max(1.5, r * 0.05), 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // toothy zigzag grin
+    ctx.lineWidth = Math.max(2, lw * 0.9);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.42, r * 0.42);
+    ctx.lineTo(-r * 0.21, r * 0.58);
+    ctx.lineTo(0, r * 0.42);
+    ctx.lineTo(r * 0.21, r * 0.58);
+    ctx.lineTo(r * 0.42, r * 0.42);
+    ctx.stroke();
+    ctx.restore();
+}
+
+/**
+ * One armour segment of the King: a rounded rectangle turned to follow the
+ * body's path, with a spike on each side.
+ */
+function drawKingSegment(ctx, n, angle, lw) {
+    const r = n.r;
+    ctx.save();
+    ctx.translate(n.x, n.y);
+    ctx.rotate(angle);
+
+    // side spikes first, the plate covers their base
+    ctx.fillStyle = '#000';
+    for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(s * r * 0.9, -r * 0.5);
+        ctx.lineTo(s * r * 1.28, -r * 0.2);
+        ctx.lineTo(s * r * 0.9, r * 0.05);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // the plate
+    roundRect(ctx, -r * 0.95, -r * 0.92, r * 1.9, r * 1.84, r * 0.3);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    // two little belly lines along the bottom edge
+    ctx.lineWidth = Math.max(1.5, lw * 0.6);
+    for (const dy of [0.55, 0.74]) {
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.6, r * dy);
+        ctx.lineTo(r * 0.6, r * dy);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+/** The King's head: a proper dragon profile — snout, open jaw, horn, mane, whisker */
+function drawKingHead(ctx, head, lw) {
+    const hr = head.r;
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    // "sideways" must keep the head's up on the same side as the letters' up
+    // AND point the snout out along the strip. For a profile that takes a
+    // mirror + quarter turn: local (x, y) -> screen (-y, -x).
+    if (state.headDir === 'side') ctx.transform(0, -1, -1, 0, 0, 0);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    // mane: three flames off the back of the skull
+    ctx.fillStyle = '#000';
+    for (const [y0, y1, tipY] of [[-0.55, -0.15, -0.45], [-0.1, 0.3, 0.05], [0.35, 0.7, 0.55]]) {
+        ctx.beginPath();
+        ctx.moveTo(-hr * 0.8, hr * y0);
+        ctx.quadraticCurveTo(-hr * 1.35, hr * tipY, -hr * 1.3, hr * (tipY + 0.05));
+        ctx.lineTo(-hr * 0.8, hr * y1);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // horn swept back from the crown
+    ctx.beginPath();
+    ctx.moveTo(-hr * 0.05, -hr * 0.68);
+    ctx.quadraticCurveTo(-hr * 0.55, -hr * 1.35, -hr * 0.95, -hr * 1.32);
+    ctx.quadraticCurveTo(-hr * 0.5, -hr * 1.05, -hr * 0.42, -hr * 0.52);
+    ctx.closePath();
+    ctx.fill();
+
+    // skull + snout + open jaw, one closed outline
+    ctx.beginPath();
+    ctx.moveTo(-hr * 0.85, -hr * 0.5);                                          // back of skull
+    ctx.quadraticCurveTo(-hr * 0.3, -hr * 0.85, hr * 0.15, -hr * 0.7);          // crown
+    ctx.quadraticCurveTo(hr * 0.5, -hr * 0.62, hr * 0.7, -hr * 0.45);           // brow bump
+    ctx.quadraticCurveTo(hr * 1.25, -hr * 0.32, hr * 1.5, -hr * 0.18);          // snout top
+    ctx.quadraticCurveTo(hr * 1.62, -hr * 0.1, hr * 1.5, hr * 0.02);            // snout hook
+    ctx.quadraticCurveTo(hr * 1.1, hr * 0.06, hr * 0.6, hr * 0.1);              // upper lip
+    ctx.lineTo(hr * 1.05, hr * 0.52);                                           // open mouth
+    ctx.quadraticCurveTo(hr * 0.6, hr * 0.72, hr * 0.05, hr * 0.72);            // lower jaw
+    ctx.quadraticCurveTo(-hr * 0.5, hr * 0.72, -hr * 0.85, hr * 0.55);          // chin
+    ctx.closePath();
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = lw;
+    ctx.stroke();
+
+    // the open mouth, black, with two white teeth
+    ctx.beginPath();
+    ctx.moveTo(hr * 0.6, hr * 0.14);
+    ctx.lineTo(hr * 1.32, hr * 0.06);
+    ctx.lineTo(hr * 1.0, hr * 0.48);
+    ctx.quadraticCurveTo(hr * 0.75, hr * 0.6, hr * 0.6, hr * 0.14);
+    ctx.closePath();
+    ctx.fillStyle = '#000';
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    for (const [x, y, s] of [[0.78, 0.16, 1], [1.08, 0.12, 1], [0.92, 0.42, -1]]) {
+        ctx.beginPath();
+        ctx.moveTo(hr * (x - 0.07), hr * y);
+        ctx.lineTo(hr * (x + 0.07), hr * y);
+        ctx.lineTo(hr * x, hr * (y + s * 0.16));
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // eye with a stern brow
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(hr * 0.42, -hr * 0.32, Math.max(2.5, hr * 0.11), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, lw * 0.9);
+    ctx.beginPath();
+    ctx.moveTo(hr * 0.16, -hr * 0.52);
+    ctx.lineTo(hr * 0.62, -hr * 0.44);
+    ctx.stroke();
+
+    // nostril
+    ctx.beginPath();
+    ctx.arc(hr * 1.28, -hr * 0.14, Math.max(1.5, hr * 0.05), 0, Math.PI * 2);
+    ctx.fill();
+
+    // whisker curling off the snout
+    ctx.lineWidth = Math.max(1.5, lw * 0.6);
+    ctx.beginPath();
+    ctx.moveTo(hr * 1.42, hr * 0.05);
+    ctx.quadraticCurveTo(hr * 1.72, hr * 0.28, hr * 1.55, hr * 0.5);
+    ctx.quadraticCurveTo(hr * 1.45, hr * 0.62, hr * 1.5, hr * 0.66);
     ctx.stroke();
     ctx.restore();
 }

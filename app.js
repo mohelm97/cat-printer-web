@@ -222,6 +222,11 @@ function init() {
     chipGroup($('blank-chips'), 'blankstyle', (value) => (state.blankStyle = value));
     chipGroup($('letterstyle-chips'), 'letterstyle', (value) => (state.letterStyle = value));
     chipGroup($('boxstyle-chips'), 'boxstyle', (value) => (state.boxStyle = value));
+    chipGroup($('creature-chips'), 'creature', (value) => {
+        state.creature = value;
+        // the King's profile head is wide, so the size cap tightens
+        syncSize();
+    });
     chipGroup($('path-chips'), 'path', (value) => (state.path = value));
     chipGroup($('chardir-chips'), 'chardir', (value) => (state.charDir = value));
     chipGroup($('headdir-chips'), 'headdir', (value) => {

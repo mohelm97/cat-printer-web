@@ -6,9 +6,10 @@ cheap cat-shaped Bluetooth thermal printers. 🐛🖨️
 It runs entirely in the browser — no server, no Python, no install. Open the page,
 press connect, and print:
 
-- 🐛 **Worm Maker** — a friendly worm with letters in its body for Nafiz to trace,
-  fill in, or colour. Alphabets included: English, Arabic (أ ب ت), Russian, Greek,
-  numbers, or your own sequence (`0-50` and `A-Z` ranges work).
+- 🐛 **Worm Maker** — a friendly worm (or 🐍 snake, 🐉 dragon, or the armoured 🐲 King!)
+  with letters in its
+  body for Nafiz to trace, fill in, or colour. Alphabets included: English, Arabic
+  (أ ب ت), Russian, Greek, numbers, or your own sequence (`0-50` and `A-Z` ranges work).
 - 🔠 **Letter boxes** — tracing/colouring worksheets in dashed or solid boxes.
 - 📝 **Text** — plain notes, pick a font and size.
 - 🖼️ **Pictures** — drag a photo in, it gets dithered for thermal paper.
