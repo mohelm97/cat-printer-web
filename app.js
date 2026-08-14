@@ -278,7 +278,16 @@ function init() {
 
     // --- picture mode
     $('pic-choose').addEventListener('click', () => $('pic-file').click());
-    $('pic-file').addEventListener('change', (event) => usePictureFile(event.target.files[0]));
+    $('pic-file').addEventListener('change', (event) => {
+        addPictureFiles(event.target.files);
+        event.target.value = '';    // so the same file can be added again
+    });
+    chipGroup($('piccols-chips'), 'piccols', (value) => (state.picCols = parseInt(value, 10)));
+    $('pic-padding').addEventListener('input', (event) => {
+        state.picPad = parseInt(event.target.value, 10);
+        $('pic-padding-out').textContent = event.target.value;
+        render();
+    });
     chipGroup($('picalgo-chips'), 'picalgo', (value) => (state.picAlgo = value));
     $('pic-brightness').addEventListener('input', (event) => {
         state.picBrightness = parseInt(event.target.value, 10);
@@ -298,15 +307,15 @@ function init() {
     document.addEventListener('drop', (event) => {
         event.preventDefault();
         document.body.classList.remove('dropping');
-        const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
-        if (!file) return;
+        const files = event.dataTransfer && event.dataTransfer.files;
+        if (!files || !files.length) return;
         if (state.mode !== 'picture') {
             state.mode = 'picture';
             for (const chip of $('mode-chips').querySelectorAll('.chip'))
                 chip.classList.toggle('active', chip.dataset.mode === 'picture');
             applyMode();
         }
-        usePictureFile(file);
+        addPictureFiles(files);
     });
 
     // --- markdown mode

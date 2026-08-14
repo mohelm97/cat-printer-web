@@ -180,12 +180,25 @@
         <!-- ============ picture ============ -->
 
         <div class="card hidden" data-modes="picture">
-            <h2>🖼️ Your picture</h2>
+            <h2>🖼️ Your pictures</h2>
             <div class="big-buttons">
-                <button class="big" id="pic-choose">📂 Choose a picture</button>
+                <button class="big" id="pic-choose">📂 Add pictures</button>
             </div>
-            <p class="hint">…or drop an image anywhere on this page.
-                <strong id="pic-name"></strong></p>
+            <p class="hint">…or drop images anywhere on this page — several at once is fine.</p>
+            <div class="pic-list" id="pic-list"></div>
+            <div class="chip-row">
+                <span class="chip-label">Across</span>
+                <div class="chips" id="piccols-chips">
+                    <button class="chip active" data-piccols="1">1</button>
+                    <button class="chip" data-piccols="2">2</button>
+                    <button class="chip" data-piccols="3">3</button>
+                </div>
+            </div>
+            <label class="field slider">
+                <span>Space</span>
+                <input type="range" id="pic-padding" min="0" max="80" step="1" value="8" />
+                <output id="pic-padding-out">8</output>
+            </label>
             <div class="chip-row">
                 <span class="chip-label">Style</span>
                 <div class="chips" id="picalgo-chips">
@@ -201,7 +214,7 @@
             </label>
             <label class="check">
                 <input type="checkbox" id="pic-rotate" />
-                <span>Turn sideways (for wide pictures)</span>
+                <span>Turn pictures sideways (for wide ones)</span>
             </label>
         </div>
 
@@ -269,7 +282,7 @@
 
 </main>
 
-<input type="file" id="pic-file" accept="image/*" class="hidden" />
+<input type="file" id="pic-file" accept="image/*" multiple class="hidden" />
 
 <script src="mono.js"></script>
 <script src="printer.js"></script>

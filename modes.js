@@ -17,6 +17,10 @@ Object.assign(state, {
     picBrightness: 128,
     picAlgo: 'steinberg',
     picRotate: false,
+    /** empty space between pictures, in dots; 0 = seamless concatenation */
+    picPad: 8,
+    /** pictures per row */
+    picCols: 1,
     mdText: '# My note\n\nShopping:\n\n- [x] cat food\n- [ ] more paper\n\n' +
         'It supports **bold**, *italic*, `code` and ~~done~~.\n\n' +
         '> Quotes look like this.\n\n```\ncode blocks too\n```',
@@ -32,8 +36,8 @@ const MODE_FONTS = {
 const MD_SANS = MODE_FONTS.sans;
 const MD_MONO = MODE_FONTS.mono;
 
-/** The picture waiting to be printed, once the user picks one */
-let pictureImg = null;
+/** The pictures waiting to be printed, in order: [{ img, name }] */
+let pictures = [];
 
 function extraEmptyNote(mode) {
     if (mode === 'text') return 'Type some text first!';
@@ -106,44 +110,95 @@ function renderTextMode() {
  * Picture
  * ------------------------------------------------------------------ */
 
+function drawOnePicture(ctx, img, x, y, w, h) {
+    if (state.picRotate) {
+        ctx.save();
+        ctx.translate(x + w / 2, y + h / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(img, -h / 2, -w / 2, h, w);
+        ctx.restore();
+    } else {
+        ctx.drawImage(img, x, y, w, h);
+    }
+}
+
 function renderPictureMode() {
-    if (!pictureImg) return null;
+    if (!pictures.length) return null;
     const w = PAPER_WIDTH;
-    const iw = pictureImg.naturalWidth || pictureImg.width;
-    const ih = pictureImg.naturalHeight || pictureImg.height;
-    if (!iw || !ih) return null;
-    const height = Math.max(8, Math.round(state.picRotate ? (w * iw) / ih : (w * ih) / iw));
+    const pad = state.picPad;
+    const cols = Math.min(state.picCols, pictures.length);
+    const cellW = (w - pad * (cols - 1)) / cols;
+
+    // each picture keeps its own aspect ratio at the shared cell width
+    const items = pictures.map((p) => {
+        const iw = p.img.naturalWidth || p.img.width;
+        const ih = p.img.naturalHeight || p.img.height;
+        const ratio = state.picRotate ? iw / ih : ih / iw;
+        return { img: p.img, h: Math.max(4, Math.round(cellW * (ratio || 1))) };
+    });
+
+    // rows of `cols`; a row is as tall as its tallest picture
+    const rows = [];
+    let height = 0;
+    for (let i = 0; i < items.length; i += cols) {
+        const row = items.slice(i, i + cols);
+        const rowH = Math.max.apply(null, row.map((it) => it.h));
+        rows.push({ row: row, y: height, rowH: rowH });
+        height += rowH + pad;
+    }
+    height = Math.max(8, Math.round(height - pad));
     if (height > MAX_HEIGHT) return { height: height };
 
     artCanvas.height = height;
     const ctx = artCanvas.getContext('2d');
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, w, height);
-    if (state.picRotate) {
-        ctx.save();
-        ctx.translate(w / 2, height / 2);
-        ctx.rotate(Math.PI / 2);
-        ctx.drawImage(pictureImg, -height / 2, -w / 2, height, w);
-        ctx.restore();
-    } else {
-        ctx.drawImage(pictureImg, 0, 0, w, height);
+    for (const r of rows) {
+        r.row.forEach((it, c) => {
+            // shorter pictures sit centred in their row
+            drawOnePicture(ctx, it.img, c * (cellW + pad), r.y + (r.rowH - it.h) / 2, cellW, it.h);
+        });
     }
     return {
         height: height, algo: state.picAlgo, brightness: state.picBrightness,
-        note: 'picture'
+        note: pictures.length + (pictures.length === 1 ? ' picture' : ' pictures')
     };
 }
 
-function usePictureFile(file) {
-    if (!file || !file.type || file.type.indexOf('image/') !== 0) return;
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-        pictureImg = img;
-        $('pic-name').textContent = file.name;
-        render();
-    };
-    img.src = url;
+function addPictureFiles(files) {
+    for (const file of files) {
+        if (!file || !file.type || file.type.indexOf('image/') !== 0) continue;
+        const img = new Image();
+        img.onload = () => {
+            pictures.push({ img: img, name: file.name });
+            refreshPicList();
+            render();
+        };
+        img.src = URL.createObjectURL(file);
+    }
+}
+
+function refreshPicList() {
+    const list = $('pic-list');
+    list.innerHTML = '';
+    pictures.forEach((p, i) => {
+        const item = document.createElement('span');
+        item.className = 'pic-item';
+        const name = document.createElement('span');
+        name.textContent = p.name;
+        const remove = document.createElement('button');
+        remove.textContent = '✕';
+        remove.className = 'pic-remove';
+        remove.title = 'Remove';
+        remove.addEventListener('click', () => {
+            pictures.splice(i, 1);
+            refreshPicList();
+            render();
+        });
+        item.appendChild(name);
+        item.appendChild(remove);
+        list.appendChild(item);
+    });
 }
 
 /* ------------------------------------------------------------------ *

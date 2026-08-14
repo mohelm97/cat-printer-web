@@ -398,7 +398,45 @@ textarea.mono {
     font-size: .85em;
 }
 
-#pic-name { word-break: break-all; }
+/* the queue of added pictures */
+.pic-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin-bottom: .5rem;
+}
+.pic-list:empty { display: none; }
+
+.pic-item {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    max-width: 100%;
+    padding: .2rem .3rem .2rem .6rem;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: #fff;
+    font-size: .8rem;
+}
+.pic-item > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 11rem;
+}
+
+.pic-remove {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    background: var(--pink);
+    border-radius: 50%;
+    width: 1.3rem;
+    height: 1.3rem;
+    line-height: 1;
+    color: var(--ink);
+}
+.pic-remove:hover { background: var(--pink-dark); }
 
 /* drop-a-picture feedback */
 body.dropping .paper { outline: 5px dashed var(--blue-dark); outline-offset: 6px; }

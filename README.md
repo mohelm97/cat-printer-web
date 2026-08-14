@@ -12,7 +12,8 @@ press connect, and print:
   (أ ب ت), Russian, Greek, numbers, or your own sequence (`0-50` and `A-Z` ranges work).
 - 🔠 **Letter boxes** — tracing/colouring worksheets in dashed or solid boxes.
 - 📝 **Text** — plain notes, pick a font and size.
-- 🖼️ **Pictures** — drag a photo in, it gets dithered for thermal paper.
+- 🖼️ **Pictures** — drag photos in (several at once!), laid out 1–3 across with an
+  adjustable gap, dithered for thermal paper.
 - 🗒️ **Markdown** — write a note in Markdown, it prints as a formatted strip
   (headings, lists, `- [ ]` checkboxes, quotes, code blocks).
 
